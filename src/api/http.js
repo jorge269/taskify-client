@@ -5,11 +5,13 @@
  */
 const BASE_URL = import.meta.env.VITE_API_URL;
 
+
 /**
  * Generic HTTP request helper using Fetch API.
  *
  * Automatically stringifies the request body (if provided),
  * sets default headers (`Content-Type: application/json`),
+ * includes credentials for cookie support,
  * and parses JSON responses.
  *
  * @async
@@ -22,12 +24,17 @@ const BASE_URL = import.meta.env.VITE_API_URL;
  * @throws {Error} If the response is not OK (status >= 400), throws with message.
  */
 async function request(path, { method = 'GET', headers = {}, body } = {}) {
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const url = path.startsWith('/') 
+    ? `${BASE_URL}${path}` 
+    : `${BASE_URL}/${path}`;
+  
+  const res = await fetch(url, {
     method,
     headers: {
       'Content-Type': 'application/json',
       ...headers,
     },
+    credentials: 'include', // This enables HttpOnly cookies
     body: body ? JSON.stringify(body) : undefined,
   });
 
@@ -36,7 +43,11 @@ async function request(path, { method = 'GET', headers = {}, body } = {}) {
 
   if (!res.ok) {
     const msg = payload?.message || payload?.error || `HTTP ${res.status}`;
-    throw new Error(msg);
+    throw {
+      status: res.status,
+      message: msg,
+      payload,
+    };
   }
 
   return payload;
